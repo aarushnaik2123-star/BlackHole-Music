@@ -254,7 +254,7 @@ private fun MusicHome(
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(bottom = 120.dp),
+                    contentPadding = PaddingValues(bottom = 190.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(tracks, key = { it.id }) { track ->
@@ -280,7 +280,7 @@ private fun MusicHome(
         if (selected != null) {
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .padding(horizontal = 14.dp).padding(bottom = 82.dp)
                     .background(Color(0xF2222D48), RoundedCornerShape(20.dp))
                     .clickable { onOpenPlayer() }.padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -297,6 +297,24 @@ private fun MusicHome(
             }
         }
 
+        Surface(
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                .padding(start = 34.dp, end = 34.dp, bottom = 12.dp)
+                .fillMaxWidth().height(66.dp),
+            color = Color(0xCC171B2D),
+            shape = RoundedCornerShape(34.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x557F79C8)),
+            shadowElevation = 18.dp
+        ) {
+            Row(Modifier.fillMaxSize().padding(horizontal = 13.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically) {
+                DockItem(Icons.Default.Home, "Home", true)
+                DockItem(Icons.Default.Search, "Search", false)
+                DockItem(Icons.Default.LibraryMusic, "Library", false)
+            }
+        }
+
         if (showPlayer && selected != null) {
             NowPlaying(
                 track = selected, playing = playing, position = position, duration = duration,
@@ -304,6 +322,21 @@ private fun MusicHome(
                 onPrevious = onPrevious, onSeek = onSeek
             )
         }
+    }
+}
+
+@Composable
+private fun DockItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, selected: Boolean) {
+    Column(Modifier.width(76.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center) {
+        Surface(color = if (selected) Color(0x443F2A80) else Color.Transparent,
+            shape = RoundedCornerShape(18.dp)) {
+            Icon(icon, contentDescription = label,
+                tint = if (selected) Color(0xFFD6C5FF) else Color(0xFF9AA6C0),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp).size(23.dp))
+        }
+        Text(label, color = if (selected) Color.White else Color(0xFF9AA6C0),
+            fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
     }
 }
 
