@@ -32,9 +32,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.delay
 
 private data class Track(val id: Long, val title: String, val artist: String, val uri: Uri)
 
@@ -44,6 +46,20 @@ class MainActivity : ComponentActivity() {
     private var tracks by mutableStateOf<List<Track>>(emptyList())
     private var permissionGranted by mutableStateOf(false)
     private var selectedTrack by mutableStateOf<Track?>(null)
+    private var playing by mutableStateOf(false)
+    private var position by mutableStateOf(0L)
+    private var duration by mutableStateOf(0L)
+    private var showPlayer by mutableStateOf(false)
+
+    private val playerListener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val id = mediaItem?.mediaId?.toLongOrNull()
+            selectedTrack = tracks.firstOrNull { it.id == id }
+            updateDuration()
+        }
+        override fun onPlaybackStateChanged(playbackState: Int) { updateDuration() }
+    }
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -58,6 +74,7 @@ class MainActivity : ComponentActivity() {
         controllerFuture = MediaController.Builder(this, token).buildAsync()
         controllerFuture?.addListener({
             mediaController = runCatching { controllerFuture?.get() }.getOrNull()
+            mediaController?.addListener(playerListener)
         }, ContextCompat.getMainExecutor(this))
 
         val permission = audioPermission()
@@ -66,30 +83,64 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             BlackholeTheme {
+                LaunchedEffect(mediaController, playing) {
+                    while (true) {
+                        mediaController?.let { player ->
+                            position = player.currentPosition.coerceAtLeast(0L)
+                            duration = player.duration.takeIf { it > 0L } ?: 0L
+                        }
+                        delay(500)
+                    }
+                }
                 MusicHome(
                     tracks = tracks,
                     selected = selectedTrack,
                     hasPermission = permissionGranted,
+                    playing = playing,
+                    position = position,
+                    duration = duration,
+                    showPlayer = showPlayer,
                     onRequestPermission = { permissionLauncher.launch(audioPermission()) },
-                    onPlay = { track ->
-                        selectedTrack = track
-                        mediaController?.let { player ->
-                            player.setMediaItem(MediaItem.Builder().setUri(track.uri)
-                                .setMediaId(track.id.toString())
-                                .setMediaMetadata(
-                                    androidx.media3.common.MediaMetadata.Builder()
-                                        .setTitle(track.title).setArtist(track.artist).build()
-                                ).build())
-                            player.prepare()
-                            player.play()
-                        }
+                    onPlay = { track -> playTrack(track) },
+                    onToggle = { togglePlayback() },
+                    onNext = { mediaController?.seekToNextMediaItem() },
+                    onPrevious = { mediaController?.seekToPreviousMediaItem() },
+                    onSeek = { fraction ->
+                        val d = mediaController?.duration ?: 0L
+                        if (d > 0) mediaController?.seekTo((d * fraction).toLong())
                     },
-                    onToggle = {
-                        mediaController?.let { if (it.isPlaying) it.pause() else it.play() }
-                    }
+                    onOpenPlayer = { showPlayer = true },
+                    onClosePlayer = { showPlayer = false }
                 )
             }
         }
+    }
+
+    private fun playTrack(track: Track) {
+        val player = mediaController ?: return
+        val list = tracks.map { t ->
+            MediaItem.Builder().setUri(t.uri).setMediaId(t.id.toString())
+                .setMediaMetadata(
+                    androidx.media3.common.MediaMetadata.Builder()
+                        .setTitle(t.title).setArtist(t.artist).build()
+                ).build()
+        }
+        val index = tracks.indexOfFirst { it.id == track.id }.coerceAtLeast(0)
+        selectedTrack = track
+        player.setMediaItems(list, index, 0L)
+        player.prepare()
+        player.play()
+        showPlayer = true
+    }
+
+    private fun togglePlayback() {
+        mediaController?.let { if (it.isPlaying) it.pause() else it.play() }
+    }
+
+    private fun updateDuration() {
+        val player = mediaController ?: return
+        duration = player.duration.takeIf { it > 0L } ?: 0L
+        position = player.currentPosition.coerceAtLeast(0L)
     }
 
     private fun audioPermission(): String =
@@ -116,8 +167,8 @@ class MainActivity : ComponentActivity() {
                 val id = cursor.getLong(idCol)
                 result += Track(
                     id,
-                    cursor.getString(titleCol) ?: "Unknown track",
-                    cursor.getString(artistCol) ?: "Unknown artist",
+                    cursor.getString(titleCol)?.takeIf { it.isNotBlank() } ?: "Unknown track",
+                    cursor.getString(artistCol)?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Unknown artist",
                     ContentUris.withAppendedId(collection, id)
                 )
             }
@@ -126,6 +177,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        mediaController?.removeListener(playerListener)
         controllerFuture?.let { MediaController.releaseFuture(it) }
         mediaController = null
         super.onDestroy()
@@ -150,15 +202,21 @@ private fun MusicHome(
     tracks: List<Track>,
     selected: Track?,
     hasPermission: Boolean,
+    playing: Boolean,
+    position: Long,
+    duration: Long,
+    showPlayer: Boolean,
     onRequestPermission: () -> Unit,
     onPlay: (Track) -> Unit,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onSeek: (Float) -> Unit,
+    onOpenPlayer: () -> Unit,
+    onClosePlayer: () -> Unit
 ) {
-    Box(
-        Modifier.fillMaxSize().background(
-            Brush.linearGradient(listOf(Color(0xFF11172B), Color(0xFF070A12), Color(0xFF17102B)))
-        )
-    ) {
+    val bg = Brush.linearGradient(listOf(Color(0xFF11172B), Color(0xFF070A12), Color(0xFF17102B)))
+    Box(Modifier.fillMaxSize().background(bg)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -170,17 +228,13 @@ private fun MusicHome(
                 }
             }
             Spacer(Modifier.height(22.dp))
-            Surface(
-                color = Color(0x441D2740),
-                shape = RoundedCornerShape(26.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            Surface(color = Color(0x441D2740), shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp)) {
                     Text("YOUR SOUND. YOUR UNIVERSE.", color = Color(0xFF9BE7F0), fontSize = 10.sp, letterSpacing = 2.sp)
                     Spacer(Modifier.height(8.dp))
-                    Text("Find your\nfrequency.", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 33.sp)
+                    Text("Music without\nboundaries.", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 33.sp)
                     Spacer(Modifier.height(8.dp))
-                    Text("A lightweight home for your music.", color = Color(0xFFB8C0D4), fontSize = 13.sp)
+                    Text("Your offline collection, ready to play.", color = Color(0xFFB8C0D4), fontSize = 13.sp)
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -190,7 +244,7 @@ private fun MusicHome(
             if (!hasPermission) {
                 Surface(color = Color(0x331D2740), shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                        Text("Let Blackhole find your audio files.", color = Color.White)
+                        Text("Allow access to your audio library.", color = Color.White)
                         Spacer(Modifier.height(10.dp))
                         Button(onClick = onRequestPermission) { Text("Allow music access") }
                     }
@@ -200,17 +254,17 @@ private fun MusicHome(
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(bottom = 110.dp),
+                    contentPadding = PaddingValues(bottom = 120.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(tracks, key = { it.id }) { track ->
                         Row(
-                            Modifier.fillMaxWidth().background(Color(0x331C2740), RoundedCornerShape(16.dp))
+                            Modifier.fillMaxWidth().background(Color(0x551C2740), RoundedCornerShape(17.dp))
                                 .clickable { onPlay(track) }.padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Surface(color = Color(0x4478DCE8), shape = RoundedCornerShape(12.dp)) {
-                                Icon(Icons.Default.MusicNote, null, tint = Color(0xFF9BE7F0), modifier = Modifier.padding(12.dp))
+                            Surface(color = Color(0x4478DCE8), shape = RoundedCornerShape(13.dp)) {
+                                Icon(Icons.Default.Album, null, tint = Color(0xFF9BE7F0), modifier = Modifier.padding(13.dp).size(26.dp))
                             }
                             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                 Text(track.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
@@ -222,21 +276,100 @@ private fun MusicHome(
                 }
             }
         }
+
         if (selected != null) {
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()
-                    .padding(14.dp).background(Color(0xEE202A42), RoundedCornerShape(20.dp))
-                    .padding(14.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .background(Color(0xF2222D48), RoundedCornerShape(20.dp))
+                    .clickable { onOpenPlayer() }.padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text(selected.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(Icons.Default.GraphicEq, null, tint = Color(0xFF9BE7F0), modifier = Modifier.size(28.dp))
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(selected.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                     Text(selected.artist, color = Color(0xFF9AA6C0), fontSize = 12.sp)
                 }
                 IconButton(onClick = onToggle) {
-                    Icon(Icons.Default.PlayArrow, null, tint = Color.White)
+                    Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, null, tint = Color.White)
                 }
+                IconButton(onClick = onNext) { Icon(Icons.Default.SkipNext, null, tint = Color.White) }
             }
         }
+
+        if (showPlayer && selected != null) {
+            NowPlaying(
+                track = selected, playing = playing, position = position, duration = duration,
+                onClose = onClosePlayer, onToggle = onToggle, onNext = onNext,
+                onPrevious = onPrevious, onSeek = onSeek
+            )
+        }
     }
+}
+
+@Composable
+private fun NowPlaying(
+    track: Track, playing: Boolean, position: Long, duration: Long,
+    onClose: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit,
+    onPrevious: () -> Unit, onSeek: (Float) -> Unit
+) {
+    var slider by remember(position, duration) { mutableFloatStateOf(if (duration > 0) position.toFloat() / duration else 0f) }
+    Column(
+        Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF18213A), Color(0xFF080B15), Color(0xFF211735))))
+            .statusBarsPadding().navigationBarsPadding().padding(horizontal = 26.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, "Close player", tint = Color.White) }
+            Text("NOW PLAYING", color = Color(0xFF9BE7F0), letterSpacing = 3.sp, fontSize = 11.sp, modifier = Modifier.weight(1f))
+            Icon(Icons.Default.MoreHoriz, null, tint = Color.White)
+        }
+        Spacer(Modifier.weight(1f))
+        Surface(
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            shape = RoundedCornerShape(34.dp),
+            color = Color(0x553B4568)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.GraphicEq, null, tint = Color(0xFF9BE7F0), modifier = Modifier.size(112.dp))
+            }
+        }
+        Spacer(Modifier.height(38.dp))
+        Text(track.title, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(7.dp))
+        Text(track.artist, color = Color(0xFFABB5CC), fontSize = 15.sp)
+        Spacer(Modifier.height(30.dp))
+        Slider(
+            value = slider.coerceIn(0f, 1f),
+            onValueChange = { slider = it },
+            onValueChangeFinished = { onSeek(slider) },
+            enabled = duration > 0
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(formatTime(position), color = Color(0xFF9AA6C0), fontSize = 11.sp)
+            Text(formatTime(duration), color = Color(0xFF9AA6C0), fontSize = 11.sp)
+        }
+        Spacer(Modifier.height(22.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+            IconButton(onClick = onPrevious, modifier = Modifier.size(52.dp)) {
+                Icon(Icons.Default.SkipPrevious, "Previous", tint = Color.White, modifier = Modifier.size(32.dp))
+            }
+            Surface(shape = CircleShape, color = Color(0xFF9BE7F0)) {
+                IconButton(onClick = onToggle, modifier = Modifier.size(68.dp)) {
+                    Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, "Play or pause", tint = Color(0xFF101827), modifier = Modifier.size(36.dp))
+                }
+            }
+            IconButton(onClick = onNext, modifier = Modifier.size(52.dp)) {
+                Icon(Icons.Default.SkipNext, "Next", tint = Color.White, modifier = Modifier.size(32.dp))
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Text("PLAYING FROM YOUR LIBRARY", color = Color(0xFF7F8AA5), fontSize = 10.sp, letterSpacing = 2.sp)
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+private fun formatTime(ms: Long): String {
+    val total = (ms.coerceAtLeast(0L) / 1000L).toInt()
+    return "${total / 60}:${(total % 60).toString().padStart(2, '0')}"
 }
