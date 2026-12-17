@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -230,7 +231,7 @@ private fun MusicHome(
     onClosePlayer: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
-    val bg = Brush.linearGradient(listOf(Color(0xFF11172B), Color(0xFF070A12), Color(0xFF17102B)))
+    val bg = Brush.linearGradient(listOf(Color(0xFF080A14), Color(0xFF17172F), Color(0xFF090D1A)))
     Box(Modifier.fillMaxSize().background(bg)) {
         if (selectedTab == 1) {
             SearchScreen { online ->
@@ -254,8 +255,16 @@ private fun MusicHome(
                 }
             }
             Spacer(Modifier.height(22.dp))
-            Surface(color = Color(0x441D2740), shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp)) {
+            Surface(
+                color = Color(0x552C3150),
+                shape = RoundedCornerShape(30.dp),
+                modifier = Modifier.fillMaxWidth().shadow(18.dp, RoundedCornerShape(30.dp)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x55E4DCFF))
+            ) {
+                Column(
+                    Modifier.background(Brush.linearGradient(listOf(Color(0x553F4770), Color(0x2219A9C0), Color(0x331C173D))))
+                        .padding(22.dp)
+                ) {
                     Text("YOUR SOUND. YOUR UNIVERSE.", color = Color(0xFF9BE7F0), fontSize = 10.sp, letterSpacing = 2.sp)
                     Spacer(Modifier.height(8.dp))
                     Text("Music without\nboundaries.", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 33.sp)
@@ -285,8 +294,9 @@ private fun MusicHome(
                 ) {
                     items(tracks, key = { it.id }) { track ->
                         Row(
-                            Modifier.fillMaxWidth().background(Color(0x551C2740), RoundedCornerShape(17.dp))
-                                .clickable { onPlay(track) }.padding(12.dp),
+                            Modifier.fillMaxWidth()
+                                .background(Brush.linearGradient(listOf(Color(0x66343B5D), Color(0x33222D48))), RoundedCornerShape(20.dp))
+                                .clickable { onPlay(track) }.padding(13.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(color = Color(0x4478DCE8), shape = RoundedCornerShape(13.dp)) {
@@ -308,7 +318,7 @@ private fun MusicHome(
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()
                     .padding(horizontal = 14.dp).padding(bottom = 82.dp)
-                    .background(Color(0xF2222D48), RoundedCornerShape(20.dp))
+                     .background(Brush.linearGradient(listOf(Color(0xEE454568), Color(0xE91C2942))), RoundedCornerShape(23.dp))
                     .clickable { onOpenPlayer() }.padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -328,10 +338,10 @@ private fun MusicHome(
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
                 .padding(start = 42.dp, end = 42.dp, bottom = 10.dp)
                 .fillMaxWidth().height(68.dp),
-            color = Color(0xB91B1B2D),
-            shape = RoundedCornerShape(38.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x66D8D0FF)),
-            shadowElevation = 24.dp
+            color = Color(0xAA25263B),
+            shape = RoundedCornerShape(40.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x88E5DFFF)),
+            shadowElevation = 28.dp
         ) {
             Row(
                 Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 7.dp),
@@ -387,7 +397,7 @@ private fun NowPlaying(
 ) {
     var slider by remember(position, duration) { mutableFloatStateOf(if (duration > 0) position.toFloat() / duration else 0f) }
     Column(
-        Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF18213A), Color(0xFF080B15), Color(0xFF211735))))
+        Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF252747), Color(0xFF080B15), Color(0xFF24183C))))
             .statusBarsPadding().navigationBarsPadding().padding(horizontal = 26.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -400,7 +410,8 @@ private fun NowPlaying(
         Surface(
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
             shape = RoundedCornerShape(34.dp),
-            color = Color(0x553B4568)
+            color = Color(0x664C5478),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x55E9E3FF))
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.GraphicEq, null, tint = Color(0xFF9BE7F0), modifier = Modifier.size(112.dp))
