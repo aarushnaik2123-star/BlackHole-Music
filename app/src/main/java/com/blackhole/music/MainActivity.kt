@@ -178,8 +178,7 @@ private fun MusicHome(
                 Column(Modifier.padding(20.dp)) {
                     Text("YOUR SOUND. YOUR UNIVERSE.", color = Color(0xFF9BE7F0), fontSize = 10.sp, letterSpacing = 2.sp)
                     Spacer(Modifier.height(8.dp))
-                    Text("Find your
-frequency.", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 33.sp)
+                    Text("Find your\nfrequency.", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, lineHeight = 33.sp)
                     Spacer(Modifier.height(8.dp))
                     Text("A lightweight home for your music.", color = Color(0xFFB8C0D4), fontSize = 13.sp)
                 }
@@ -235,7 +234,7 @@ frequency.", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Semi
                     Text(selected.artist, color = Color(0xFF9AA6C0), fontSize = 12.sp)
                 }
                 IconButton(onClick = onToggle) {
-                    Icon(Icons.Default.PlayPause, null, tint = Color.White)
+                    Icon(Icons.Default.PlayArrow, null, tint = Color.White)
                 }
             }
         }
