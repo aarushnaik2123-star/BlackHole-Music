@@ -38,8 +38,8 @@ fun BlackholeApp(
         BlackHoleWallpaper(Modifier.fillMaxSize())
         when(tab) {
             0 -> HomeFeed(tracks, onPlay)
-            1 -> SearchScreen { t -> onPlay(Track(-kotlin.math.abs(t.id.hashCode().toLong())-1L,t.title,t.artist,android.net.Uri.parse(t.streamUrl),"Audius")) }
-            2 -> LibraryFeed(tracks,hasPermission,onRequestPermission,onPlay)
+            1 -> LibraryFeed(tracks,hasPermission,onRequestPermission,onPlay)
+            2 -> SearchScreen { t -> onPlay(Track(-kotlin.math.abs(t.id.hashCode().toLong())-1L,t.title,t.artist,android.net.Uri.parse(t.streamUrl),"Audius")) }
             3 -> SimplePage("Settings","Adaptive audio · Purple cosmic theme · Private listening",Icons.Default.Settings)
             else -> SimplePage("You","Your private music space",Icons.Default.Person)
         }
