@@ -299,16 +299,18 @@ private fun MusicHome(
 
         Surface(
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                .padding(start = 34.dp, end = 34.dp, bottom = 12.dp)
-                .fillMaxWidth().height(66.dp),
-            color = Color(0xCC171B2D),
-            shape = RoundedCornerShape(34.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x557F79C8)),
-            shadowElevation = 18.dp
+                .padding(start = 42.dp, end = 42.dp, bottom = 10.dp)
+                .fillMaxWidth().height(68.dp),
+            color = Color(0xB91B1B2D),
+            shape = RoundedCornerShape(38.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x66D8D0FF)),
+            shadowElevation = 24.dp
         ) {
-            Row(Modifier.fillMaxSize().padding(horizontal = 13.dp, vertical = 8.dp),
+            Row(
+                Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 7.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically) {
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 DockItem(Icons.Default.Home, "Home", true)
                 DockItem(Icons.Default.Search, "Search", false)
                 DockItem(Icons.Default.LibraryMusic, "Library", false)
@@ -327,16 +329,26 @@ private fun MusicHome(
 
 @Composable
 private fun DockItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, selected: Boolean) {
-    Column(Modifier.width(76.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center) {
-        Surface(color = if (selected) Color(0x443F2A80) else Color.Transparent,
-            shape = RoundedCornerShape(18.dp)) {
-            Icon(icon, contentDescription = label,
-                tint = if (selected) Color(0xFFD6C5FF) else Color(0xFF9AA6C0),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp).size(23.dp))
+    Box(
+        Modifier.size(width = 76.dp, height = 52.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        if (selected) {
+            Box(
+                Modifier.size(48.dp).background(
+                    Brush.radialGradient(
+                        listOf(Color(0x995F36FF), Color(0x335F36FF), Color.Transparent)
+                    ),
+                    CircleShape
+                )
+            )
         }
-        Text(label, color = if (selected) Color.White else Color(0xFF9AA6C0),
-            fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = if (selected) Color(0xFFE8DDFF) else Color(0xFFB9B5CC),
+            modifier = Modifier.size(if (selected) 29.dp else 27.dp)
+        )
     }
 }
 
