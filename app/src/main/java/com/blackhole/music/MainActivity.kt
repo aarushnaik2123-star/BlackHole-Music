@@ -39,7 +39,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.delay
 
-private data class Track(val id: Long, val title: String, val artist: String, val uri: Uri, val source: String = "Device")
+data class Track(val id: Long, val title: String, val artist: String, val uri: Uri, val source: String = "Device")
 
 class MainActivity : ComponentActivity() {
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -93,25 +93,15 @@ class MainActivity : ComponentActivity() {
                         delay(500)
                     }
                 }
-                MusicHome(
-                    tracks = tracks,
-                    selected = selectedTrack,
-                    hasPermission = permissionGranted,
-                    playing = playing,
-                    position = position,
-                    duration = duration,
-                    showPlayer = showPlayer,
+                BlackholeApp(
+                    tracks = tracks, selected = selectedTrack, hasPermission = permissionGranted,
+                    playing = playing, position = position, duration = duration, showPlayer = showPlayer,
                     onRequestPermission = { permissionLauncher.launch(audioPermission()) },
-                    onPlay = { track -> playTrack(track) },
-                    onToggle = { togglePlayback() },
+                    onPlay = { track -> playTrack(track) }, onToggle = { togglePlayback() },
                     onNext = { mediaController?.seekToNextMediaItem() },
                     onPrevious = { mediaController?.seekToPreviousMediaItem() },
-                    onSeek = { fraction ->
-                        val d = mediaController?.duration ?: 0L
-                        if (d > 0) mediaController?.seekTo((d * fraction).toLong())
-                    },
-                    onOpenPlayer = { showPlayer = true },
-                    onClosePlayer = { showPlayer = false }
+                    onSeek = { fraction -> val d = mediaController?.duration ?: 0L; if (d > 0) mediaController?.seekTo((d * fraction).toLong()) },
+                    onOpenPlayer = { showPlayer = true }, onClosePlayer = { showPlayer = false }
                 )
             }
         }
