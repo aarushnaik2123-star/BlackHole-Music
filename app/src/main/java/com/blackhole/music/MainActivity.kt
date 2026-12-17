@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
     private var position by mutableStateOf(0L)
     private var duration by mutableStateOf(0L)
     private var showPlayer by mutableStateOf(false)
+    private var appVisible by mutableStateOf(true)
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
@@ -84,8 +85,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             BlackholeTheme {
-                LaunchedEffect(mediaController, playing) {
-                    while (true) {
+                LaunchedEffect(mediaController, playing, appVisible) {
+                    while (appVisible) {
                         mediaController?.let { player ->
                             position = player.currentPosition.coerceAtLeast(0L)
                             duration = player.duration.takeIf { it > 0L } ?: 0L
@@ -96,6 +97,7 @@ class MainActivity : ComponentActivity() {
                 BlackholeApp(
                     tracks = tracks, selected = selectedTrack, hasPermission = permissionGranted,
                     playing = playing, position = position, duration = duration, showPlayer = showPlayer,
+                    appVisible = appVisible,
                     onRequestPermission = { permissionLauncher.launch(audioPermission()) },
                     onPlay = { track -> playTrack(track) }, onToggle = { togglePlayback() },
                     onNext = { mediaController?.seekToNextMediaItem() },
@@ -179,6 +181,16 @@ class MainActivity : ComponentActivity() {
             }
         }
         tracks = result
+    }
+
+    override fun onStart() {
+        super.onStart()
+        appVisible = true
+    }
+
+    override fun onStop() {
+        appVisible = false
+        super.onStop()
     }
 
     override fun onDestroy() {
