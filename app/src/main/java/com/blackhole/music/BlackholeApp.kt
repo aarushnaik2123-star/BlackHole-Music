@@ -30,13 +30,13 @@ private val CosmicPurple = Color(0xFFC6A8FF)
 @Composable
 fun BlackholeApp(
     tracks: List<Track>, selected: Track?, hasPermission: Boolean, playing: Boolean,
-    position: Long, duration: Long, showPlayer: Boolean, onRequestPermission: () -> Unit,
+    position: Long, duration: Long, showPlayer: Boolean, appVisible: Boolean, onRequestPermission: () -> Unit,
     onPlay: (Track) -> Unit, onToggle: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit,
     onSeek: (Float) -> Unit, onOpenPlayer: () -> Unit, onClosePlayer: () -> Unit
 ) {
     var tab by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize().background(Color(0xFF080510))) {
-        BlackHoleWallpaper(Modifier.fillMaxSize())
+        BlackHoleWallpaper(Modifier.fillMaxSize(), animate = appVisible)
         when(tab) {
             0 -> HomeFeed(tracks, onPlay)
             1 -> LibraryFeed(tracks,hasPermission,onRequestPermission,onPlay)
@@ -46,15 +46,20 @@ fun BlackholeApp(
         }
         if(selected!=null && !showPlayer) MiniPlayer(selected,playing,onOpenPlayer,onToggle,onNext,Modifier.align(Alignment.BottomCenter).padding(start=14.dp,end=14.dp,bottom=91.dp))
         GlassDock(tab,{tab=it},Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal=14.dp,vertical=9.dp))
-        if(showPlayer && selected!=null) FullPlayer(selected,playing,position,duration,onClosePlayer,onToggle,onNext,onPrevious,onSeek)
+        if(showPlayer && selected!=null) FullPlayer(selected,playing,position,duration,onClosePlayer,onToggle,onNext,onPrevious,onSeek,appVisible)
     }
 }
 
 @Composable
-private fun BlackHoleWallpaper(modifier: Modifier=Modifier) {
-    val t= rememberInfiniteTransition(label="black-hole")
-    val rotation by t.animateFloat(0f,360f,infiniteRepeatable(tween(52000,easing=LinearEasing)),label="orbit")
-    val breathe by t.animateFloat(.97f,1.03f,infiniteRepeatable(tween(6000,easing=LinearEasing),RepeatMode.Reverse),label="breathe")
+private fun BlackHoleWallpaper(modifier: Modifier=Modifier, animate: Boolean = true) {
+    val rotation = if (animate) {
+        val transition = rememberInfiniteTransition(label="black-hole")
+        transition.animateFloat(0f,360f,infiniteRepeatable(tween(52000,easing=LinearEasing)),label="orbit").value
+    } else 0f
+    val breathe = if (animate) {
+        val transition = rememberInfiniteTransition(label="black-hole-breathe")
+        transition.animateFloat(.97f,1.03f,infiniteRepeatable(tween(6000,easing=LinearEasing),RepeatMode.Reverse),label="breathe").value
+    } else 1f
     Canvas(modifier) {
         drawRect(Brush.verticalGradient(listOf(Color(0xFF080510),Color(0xFF160B28),Color(0xFF06040C))))
         for(i in 0 until 70) {
@@ -156,10 +161,10 @@ private fun HomeFeed(tracks: List<Track>,play:(Track)->Unit) {
         }
     }
 }
-@Composable private fun FullPlayer(track:Track,playing:Boolean,position:Long,duration:Long,close:()->Unit,toggle:()->Unit,next:()->Unit,previous:()->Unit,seek:(Float)->Unit) {
+@Composable private fun FullPlayer(track:Track,playing:Boolean,position:Long,duration:Long,close:()->Unit,toggle:()->Unit,next:()->Unit,previous:()->Unit,seek:(Float)->Unit,appVisible:Boolean) {
     var progress by remember(position,duration){mutableFloatStateOf(if(duration>0) position.toFloat()/duration else 0f)}
     Box(Modifier.fillMaxSize().background(Color(0xF20A0612)).statusBarsPadding().navigationBarsPadding()) {
-        BlackHoleWallpaper(Modifier.fillMaxSize().alpha(.7f))
+        BlackHoleWallpaper(Modifier.fillMaxSize().alpha(.7f), animate = appVisible)
         Column(Modifier.fillMaxSize().padding(horizontal=24.dp),horizontalAlignment=Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) { IconButton(onClick=close){Icon(Icons.Default.KeyboardArrowDown,"Close",tint=Color.White)}; Text("NOW PLAYING",color=CosmicPurple,letterSpacing=2.sp,modifier=Modifier.weight(1f)); Icon(Icons.Default.MoreHoriz,null,tint=Color.White) }
             Spacer(Modifier.weight(1f))
