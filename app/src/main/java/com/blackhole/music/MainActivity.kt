@@ -38,7 +38,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.delay
 
-private data class Track(val id: Long, val title: String, val artist: String, val uri: Uri)
+private data class Track(val id: Long, val title: String, val artist: String, val uri: Uri, val source: String = "Device")
 
 class MainActivity : ComponentActivity() {
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
         override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val id = mediaItem?.mediaId?.toLongOrNull()
-            selectedTrack = tracks.firstOrNull { it.id == id }
+            selectedTrack = tracks.firstOrNull { it.id == id } ?: selectedTrack
             updateDuration()
         }
         override fun onPlaybackStateChanged(playbackState: Int) { updateDuration() }
@@ -118,6 +118,20 @@ class MainActivity : ComponentActivity() {
 
     private fun playTrack(track: Track) {
         val player = mediaController ?: return
+        if (track.source == "Audius") {
+            selectedTrack = track
+            player.setMediaItem(
+                MediaItem.Builder().setUri(track.uri).setMediaId(track.id.toString())
+                    .setMediaMetadata(
+                        androidx.media3.common.MediaMetadata.Builder()
+                            .setTitle(track.title).setArtist(track.artist).build()
+                    ).build()
+            )
+            player.prepare()
+            player.play()
+            showPlayer = true
+            return
+        }
         val list = tracks.map { t ->
             MediaItem.Builder().setUri(t.uri).setMediaId(t.id.toString())
                 .setMediaMetadata(
@@ -215,8 +229,20 @@ private fun MusicHome(
     onOpenPlayer: () -> Unit,
     onClosePlayer: () -> Unit
 ) {
+    var selectedTab by remember { mutableIntStateOf(0) }
     val bg = Brush.linearGradient(listOf(Color(0xFF11172B), Color(0xFF070A12), Color(0xFF17102B)))
     Box(Modifier.fillMaxSize().background(bg)) {
+        if (selectedTab == 1) {
+            SearchScreen { online ->
+                onPlay(Track(
+                    id = -kotlin.math.abs(online.id.hashCode().toLong()) - 1L,
+                    title = online.title,
+                    artist = online.artist,
+                    uri = Uri.parse(online.streamUrl),
+                    source = "Audius"
+                ))
+            }
+        } else {
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -277,6 +303,7 @@ private fun MusicHome(
             }
         }
 
+        }
         if (selected != null) {
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()
@@ -311,9 +338,9 @@ private fun MusicHome(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                DockItem(Icons.Default.Home, "Home", true)
-                DockItem(Icons.Default.Search, "Search", false)
-                DockItem(Icons.Default.LibraryMusic, "Library", false)
+                DockItem(Icons.Default.Home, "Home", selectedTab == 0) { selectedTab = 0 }
+                DockItem(Icons.Default.Search, "Search", selectedTab == 1) { selectedTab = 1 }
+                DockItem(Icons.Default.LibraryMusic, "Library", selectedTab == 2) { selectedTab = 2 }
             }
         }
 
@@ -328,9 +355,9 @@ private fun MusicHome(
 }
 
 @Composable
-private fun DockItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, selected: Boolean) {
+private fun DockItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(width = 76.dp, height = 52.dp),
+        Modifier.size(width = 76.dp, height = 52.dp).clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         if (selected) {
