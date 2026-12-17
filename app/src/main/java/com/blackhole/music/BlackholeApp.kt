@@ -36,7 +36,9 @@ fun BlackholeApp(
 ) {
     var tab by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize().background(Color(0xFF080510))) {
-        BlackHoleWallpaper(Modifier.fillMaxSize(), animate = appVisible)
+        if (!showPlayer) {
+            BlackHoleWallpaper(Modifier.fillMaxSize(), animate = appVisible)
+        }
         when(tab) {
             0 -> HomeFeed(tracks, onPlay)
             1 -> LibraryFeed(tracks,hasPermission,onRequestPermission,onPlay)
