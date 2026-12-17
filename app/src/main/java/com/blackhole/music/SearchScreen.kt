@@ -16,6 +16,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,14 +49,15 @@ fun SearchScreen(onPlay: (OnlineTrack) -> Unit) {
     }
 
     Column(
-        Modifier.fillMaxSize().statusBarsPadding()
-            .padding(horizontal = 20.dp).padding(top = 22.dp, bottom = 105.dp)
+        Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF0A0C18), Color(0xFF19172E), Color(0xFF090D18))))
+            .statusBarsPadding().padding(horizontal = 20.dp).padding(top = 22.dp, bottom = 105.dp)
     ) {
         Text("EXPLORE THE UNIVERSE", color = Color(0xFF8FE5F0), fontSize = 10.sp, letterSpacing = 3.sp)
         Text("Search music", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(18.dp))
         Row(
-            Modifier.fillMaxWidth().background(Color(0xCC20233A), RoundedCornerShape(24.dp))
+            Modifier.fillMaxWidth().shadow(16.dp, RoundedCornerShape(26.dp))
+                .background(Brush.linearGradient(listOf(Color(0xCC41415F), Color(0xBB202B43))), RoundedCornerShape(26.dp))
                 .padding(start = 16.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -95,7 +98,7 @@ fun SearchScreen(onPlay: (OnlineTrack) -> Unit) {
                 items(results, key = { it.id }) { track ->
                     Row(
                         Modifier.fillMaxWidth()
-                            .background(Color(0x661C2740), RoundedCornerShape(18.dp))
+                             .background(Brush.linearGradient(listOf(Color(0x77434A6A), Color(0x55212D45))), RoundedCornerShape(20.dp))
                             .clickable { onPlay(track) }.padding(13.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
